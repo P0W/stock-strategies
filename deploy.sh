@@ -28,11 +28,11 @@ start() {
     compose restart nginx
 }
 
-# The app can refuse a wrong login only after asking Redis. Tried 4 times to cover both app containers.
+# The app can refuse a wrong login, or say there were too many, only after asking Redis. Tried 4 times to cover both app containers.
 login_works() {
     for _ in 1 2 3 4; do
         curl -sk -m 5 -H 'Content-Type: application/json' -d '{"username":"deploy-check","hashedPassword":"none"}' \
-            https://localhost/login | grep -q 'Invalid username or password' || return 1
+            https://localhost/login | grep -qE 'Invalid username or password|Too many wrong logins' || return 1
     done
 }
 

@@ -32,7 +32,9 @@ const savedUser = (): SavedUser | null => {
   try {
     const user = JSON.parse(store.get("user") || "null");
     const idleUntil = Number(store.get("logoutTimer"));
-    return user && !user.trial && idleUntil && Date.now() > idleUntil ? null : user;
+    // Visitors could once change the shared trial settings, so ignore any this browser kept.
+    if (user?.trial) return { ...user, num_stocks: undefined, investment: undefined };
+    return user && idleUntil && Date.now() > idleUntil ? null : user;
   } catch {
     return null;
   }
