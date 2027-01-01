@@ -2,6 +2,7 @@ import csv
 import itertools
 import json
 import math
+import os
 import sys
 from py5paisa import FivePaisaClient
 import redis
@@ -333,6 +334,7 @@ def run(top_n=25, investment_amount=250000, rebalance_days=15, historical_prices
                 prev_date = date
                 previous_day_portfolio = current_day_portfolio
     ## write to file
+    os.makedirs("temp", exist_ok=True)
     with open(
         f"temp/historical-prices-sorted-{top_n}-{rebalance_days}-{investment_amount}.json",
         "w",
