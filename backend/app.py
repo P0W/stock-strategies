@@ -27,6 +27,27 @@ app.config["SESSION_REDIS"] = redis_client
 app.config["SESSION_PERMANENT"] = False
 ## The website logs out after 60 idle minutes and refreshes the session at most every 10
 app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(minutes=75)
+app.config["SESSION_COOKIE_SECURE"] = True
+
+TRIAL_USER = "trialuser"
+LOGIN_FAILURES_ALLOWED = 20
+LOGIN_FAILURES_WINDOW = 15 * 60
+
+## The one inline script allowed is the share filler on the practice page (pmvFill.ts).
+## A website test fails if the script changes and this hash does not.
+PRACTICE_SCRIPT = "sha256-L1c10jbnkGDUKQmk7pXL7SKVfRhmIVWZbTzNcckcAgI="
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'self'",
+        f"script-src 'self' '{PRACTICE_SCRIPT}'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO
@@ -41,6 +62,27 @@ logging = logging.getLogger(__name__)
 
 # Initialize the Flask-Session extension
 Session(app)
+
+
+@app.after_request
+def add_security_headers(response):
+    """Lets the browser run only this website's own code."""
+    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+    return response
+
+
+def login_failures_key():
+    """Redis key that counts wrong logins from the visitor's address, which nginx passes on."""
+    return f"login_failures:{request.headers.get('X-Real-IP', request.remote_addr)}"
+
+
+def count_login_failure():
+    """Counts a wrong login. The count is dropped 15 minutes after the first one."""
+    key = login_failures_key()
+    with redis_client.pipeline() as pipe:
+        pipe.set(key, 0, ex=LOGIN_FAILURES_WINDOW, nx=True)
+        pipe.incr(key)
+        pipe.execute()
 
 
 def login_required(func):
@@ -199,6 +241,11 @@ def register():
 @app.route("/login", methods=["POST"])
 def login():
     """Logs in a user by adding the username to the session."""
+    if int(redis_client.get(login_failures_key()) or 0) >= LOGIN_FAILURES_ALLOWED:
+        return (
+            jsonify({"error": "Too many wrong logins. Try again in 15 minutes."}),
+            429,
+        )
     username = request.json.get("username")
     hashed_password = request.json.get("hashedPassword")
     password = hashlib.sha256(hashed_password.encode()).hexdigest()
@@ -209,6 +256,7 @@ def login():
 
     # Check if the username exists and the password is correct
     if hashed_password is None or not check_password_hash(hashed_password, password):
+        count_login_failure()
         return jsonify({"error": "Invalid username or password"}), 400
 
     # Get the user ID from Redis
@@ -248,6 +296,12 @@ def profile():
 def update_profile():
     """Updates the user's profile."""
     username = session["username"]
+    if username == TRIAL_USER:
+        ## Not 403, which the website treats as an expired session
+        return (
+            jsonify({"error": "The trial account is shared, so it can't be changed."}),
+            400,
+        )
     user_profile = redis_client.hget("users_profile", username)
     if user_profile is not None:
         user_profile = json.loads(user_profile.decode("utf-8"))

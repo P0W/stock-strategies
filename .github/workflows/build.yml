@@ -57,6 +57,27 @@ jobs:
           curl -fsS -H 'Content-Type: application/json' -d "$user" http://localhost:8000/register
           curl -fsS -H 'Content-Type: application/json' -d "$user" -c cookies http://localhost:8000/login
           curl -fsS -b cookies http://localhost:8000/profile
+          curl -fsS -b cookies -H 'Content-Type: application/json' -d '{"num_stocks":10}' http://localhost:8000/profile
+
+      - name: Check the security rules
+        run: |
+          url=http://localhost:8000
+          post() { curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' "$@"; }
+          curl -fsSI $url/ | grep -i "^content-security-policy: default-src 'self'"
+          curl -fsS $url/robots.txt | grep '^User-agent'
+
+          trial='{"username":"trialuser","fullName":"Trial","hashedPassword":"trial"}'
+          [ "$(post -d "$trial" $url/register)" = 201 ]
+          curl -fsS -D headers -o /dev/null -c trial -H 'Content-Type: application/json' -d "$trial" $url/login
+          grep -i '^set-cookie:.*secure' headers
+          [ "$(post -b trial -d '{"num_stocks":5}' $url/profile)" = 400 ]
+          curl -fsS -b trial $url/profile | grep '"num_stocks":15'
+
+          # Wrong logins are limited per visitor, and do not lock anyone else out
+          wrong='{"username":"trialuser","hashedPassword":"wrong"}'
+          for _ in $(seq 20); do [ "$(post -H 'X-Real-IP: 192.0.2.1' -d "$wrong" $url/login)" = 400 ]; done
+          [ "$(post -H 'X-Real-IP: 192.0.2.1' -d "$trial" $url/login)" = 429 ]
+          [ "$(post -H 'X-Real-IP: 192.0.2.2' -d "$trial" $url/login)" = 200 ]
 
       - name: App log
         if: failure()

@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { getProfile, saveProfile, User } from "../api";
 import { useSession } from "../session";
 import { Failed, Icon, Loading } from "../ui";
 
 export const AccountPage = ({ logOut }: { logOut: () => void }) => {
   const { update, signOut, user } = useSession();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<User | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState({ text: "", tone: "up" });
@@ -45,7 +47,8 @@ export const AccountPage = ({ logOut }: { logOut: () => void }) => {
       </div>
       {error ? <Failed error={error} retry={() => setAttempt((a) => a + 1)} /> : !profile ? <Loading what="your profile" /> : (
         <form className="panel settings" onSubmit={save} onChange={() => setStatus({ text: "", tone: "up" })}>
-          {user?.trial && <p className="mute small">The trial account is shared, so everyone using it sees these details.</p>}
+          {user?.trial && <p className="mute small">The trial account is shared, so it can't be changed. Create an account to save your own settings.</p>}
+          <fieldset disabled={user?.trial}>
           <label className="field"><span>Full name</span><input name="fullName" defaultValue={profile.fullName} autoComplete="name" required /></label>
           <div className="two">
             <label className="field"><span>Email</span><input name="email" type="email" defaultValue={profile.email} autoComplete="email" /></label>
@@ -55,7 +58,10 @@ export const AccountPage = ({ logOut }: { logOut: () => void }) => {
             <label className="field"><span>Number of stocks</span><input name="num_stocks" type="number" min="1" max="50" defaultValue={profile.num_stocks ?? 15} required /></label>
             <label className="field"><span>Amount to invest (₹)</span><input name="investment" type="number" min="10000" defaultValue={profile.investment ?? 500000} required /></label>
           </div>
-          <div className="ticks"><button className="btn main">Save changes</button><span className={status.tone} role="status">{status.text}</span></div>
+          </fieldset>
+          {user?.trial
+            ? <div><button type="button" className="btn main" onClick={() => { logOut(); signOut(); navigate("/register"); }}>Create an account</button></div>
+            : <div className="ticks"><button className="btn main">Save changes</button><span className={status.tone} role="status">{status.text}</span></div>}
         </form>
       )}
     </>

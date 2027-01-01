@@ -8,7 +8,7 @@ import { Line } from "../ui";
 import chart from "../loginChart.json";
 
 const Frame = ({ children }: { children: React.ReactNode }) => (
-  <div className="login fade">
+  <main className="login fade">
     <section className="pitch">
       <span className="logo" style={{ padding: 0 }}>p<b>=</b>mv</span>
       <h1>Own the strongest stocks in the Nifty 200.</h1>
@@ -18,7 +18,7 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
       </div>
     </section>
     <section className="form">{children}</section>
-  </div>
+  </main>
 );
 
 const Field = ({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
