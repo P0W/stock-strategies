@@ -9,7 +9,13 @@ calculate financial metrics, build and rebalance investment portfolios, and disp
 
 It is designed to run as an Azure Function or on Azure VM, making it easy to automate daily/weekly/monthly portfolio updates.
 
-<a href="http://stocks.eastus.cloudapp.azure.com" target="_blank">**`Live Hosted on Azure`**</a>
+<a href="https://stocks.eastus.cloudapp.azure.com" target="_blank">**`Live Hosted on Azure`**</a>
+
+Home
+----
+The public page. It explains the score in 3D, using real scores from one sample day without the stock names.
+
+![Home page](resources/home.png)
 
 Momentum
 --------

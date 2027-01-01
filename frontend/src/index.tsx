@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import "@fontsource-variable/inter";
 import "./styles.css";
 import { logout } from "./api";
-import { SessionProvider, store, useSession } from "./session";
+import { SessionProvider, useSession } from "./session";
+import { useTheme } from "./theme";
 import { MomentumProvider } from "./useMomentum";
 import { Icon, IconName } from "./ui";
+import { HomePage } from "./home/Home";
 import { LoginPage, RegisterPage } from "./pages/SignIn";
 import { MomentumPage } from "./pages/Momentum";
 import { PracticePage, SmallcasePage } from "./pages/Smallcase";
@@ -23,23 +25,13 @@ const PAGES: [path: string, title: string, icon: IconName][] = [
   ["/broker-calls", "Broker calls", "news"],
 ];
 
-const savedTheme = () => store.get("theme") ??
-  (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-document.documentElement.dataset.theme = savedTheme();
-
 const Shell = () => {
   const { signOut } = useSession();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [theme, setTheme] = useState(savedTheme);
+  const { theme, next, flip } = useTheme();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
-  const next = theme === "dark" ? "light" : "dark";
-  const flip = () => {
-    document.documentElement.dataset.theme = next;
-    store.set("theme", next);
-    setTheme(next);
-  };
   const leave = () => {
     logout().catch(() => {});
     signOut();
@@ -88,6 +80,7 @@ const App = () => {
         </Route>
       ) : (
         <>
+          <Route path="/" element={<HomePage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="*" element={<LoginPage />} />
         </>
