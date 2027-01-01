@@ -17,13 +17,26 @@ logging = logging.getLogger(__name__)
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 
-try:
-    redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
-    redis_client.ping()  # Check the connection
-    logging.info("redis connection ok")
-except redis.exceptions.ConnectionError:
-    logging.warning("redis connection error %s:%s", REDIS_HOST, REDIS_PORT)
-    redis_client = None
+
+def connect_redis():
+    """In Docker (REDIS_HOST is set) wait for Redis, as both start together after a reboot."""
+    client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
+    attempts = 30 if "REDIS_HOST" in os.environ else 1
+    for attempt in range(1, attempts + 1):
+        try:
+            client.ping()
+            logging.info("redis connection ok")
+            return client
+        except redis.exceptions.ConnectionError:
+            logging.warning("redis connection error %s:%s", REDIS_HOST, REDIS_PORT)
+            if attempt < attempts:
+                time.sleep(2)
+            elif attempts > 1:
+                raise  # Docker restarts the container and tries again
+    return None
+
+
+redis_client = connect_redis()
 
 
 SHORT_CACHE = 5 * 60
