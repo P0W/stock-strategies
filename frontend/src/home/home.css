@@ -1,0 +1,101 @@
+.home{font-size:16px;line-height:1.55}
+.home main{padding:0;max-width:none}
+.home .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.h-wrap{width:min(1280px,100% - 64px);margin-inline:auto}
+.h-math{font-family:"STIX Two Text",Cambria,serif;font-style:italic;font-weight:400}
+.home .btn{min-height:44px;padding:0 18px;white-space:nowrap}
+.home .btn.h-icon{width:44px;padding:0}
+.h-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.h-stage header{position:absolute;inset:0 0 auto;z-index:1}
+.h-stage header .h-wrap{display:flex;align-items:center;gap:10px;padding:12px 0}
+.home .logo{padding:0;margin-right:auto;font-size:22px}
+.h-stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.h-stage canvas:active{cursor:grabbing}
+.h-story{position:relative;z-index:1;margin-top:-100vh;margin-top:-100svh;pointer-events:none}
+.h-story button,.h-story input,.h-story label{pointer-events:auto}
+.h-hero{height:100vh;height:100svh;display:flex;align-items:flex-end;padding-bottom:44px}
+.h-hero .h-wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px 72px;align-items:end}
+.h-hero h1{font-size:clamp(34px,4.6vw,64px);line-height:1.02;letter-spacing:-.038em;text-wrap:balance}
+.h-hero p:not(.err){color:var(--mute);font-size:17px;margin-bottom:20px;max-width:36em}
+.h-hero .err{margin-top:12px}
+.h-acts{display:flex;gap:10px;flex-wrap:wrap}
+.h-step{height:190vh;height:190svh}
+.h-step>div{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}
+.h-copy{width:min(410px,36vw)}
+.home h2{font-size:clamp(27px,2.9vw,40px);line-height:1.1;letter-spacing:-.032em;font-weight:650;text-wrap:balance}
+.home h3{font-size:18px;font-weight:620;margin:0}
+.h-copy>p{margin-top:14px;color:var(--mute)}
+.h-copy dl{margin:22px 0 0;border-top:1px solid var(--line)}
+.h-copy dl div{display:grid;grid-template-columns:34px 1fr;padding:11px 0;border-bottom:1px solid var(--line)}
+.h-copy dt{font-size:27px;line-height:1;color:var(--accent)}
+.h-copy dd{margin:0;font-size:15px;line-height:1.45;color:var(--mute)}
+.h-copy dd b{display:block;color:var(--text);font-size:16px;font-weight:600}
+.h-formula{font-size:clamp(24px,2.2vw,32px);line-height:1.3;margin-top:22px;white-space:nowrap}
+.h-formula em{color:var(--accent)}
+.h-count{margin-top:22px;display:flex;align-items:baseline;gap:12px}
+.h-count b{font-size:64px;line-height:1;font-weight:650;letter-spacing:-.05em;color:var(--accent);min-width:1.25em}
+.h-pick{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.h-pick label{display:flex;justify-content:space-between;font-weight:600}
+.h-pick input{width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
+.h-row{display:grid;grid-template-columns:22px 1fr 52px;gap:12px;align-items:center;height:30px}
+.h-row .h-math{font-size:22px;color:var(--accent)}
+.h-row>span:last-child{text-align:right}
+.h-track{height:8px;background:var(--raise);border-radius:4px;position:relative}
+.h-track i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.h-track i.neg{background:var(--mute)}
+.h-track::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
+.h-sum{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;padding-top:9px;font-weight:600}
+.h-solid{position:relative;z-index:2;background:var(--bg);border-top:1px solid var(--line)}
+.h-spec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px 88px;padding:96px 0}
+.h-spec h2{grid-column:1/-1}
+.h-eqs{display:grid;gap:30px;align-content:start}
+.h-eqs div>.h-math{font-size:30px;line-height:1.25}
+.h-eqs p{color:var(--mute);margin-top:4px;max-width:48ch}
+.h-eqs p .h-math{font-size:1.15em}
+.h-eqs sub{font-size:.58em}
+.h-eqs svg{display:block;width:100%;height:auto;margin:12px 0;overflow:visible}
+.h-eqs svg text{font:500 15px "Inter Variable",sans-serif;fill:var(--mute)}
+.home th,.home td{font-size:16px;font-weight:400;text-align:left;vertical-align:top;white-space:normal;padding:13px 0;border-bottom:1px solid var(--line)}
+.home tr:last-child>*{border-bottom:1px solid var(--line)}
+.home tr:first-child>*{border-top:1px solid var(--line)}
+.home th{width:38%;padding-right:20px}
+.h-end{border-top:1px solid var(--line);padding:64px 0;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.home .h-end h2{font-size:clamp(30px,4vw,52px)}
+.home footer{position:relative;z-index:2;background:var(--bg);padding-bottom:36px;font-size:14px;color:var(--mute)}
+
+@media(max-width:860px){
+.h-wrap{width:calc(100% - 36px)}
+.h-spec{grid-template-columns:minmax(0,1fr);padding:60px 0;gap:40px}
+.h-eqs div>.h-math{font-size:clamp(21px,6.6vw,30px)}
+.h-eqs svg text{font-size:22px}
+}
+@media(max-width:860px) and (orientation:portrait){
+.h-hero{padding-bottom:22px}
+.h-hero .h-wrap{grid-template-columns:minmax(0,1fr);gap:12px}
+.h-hero p:not(.err){font-size:16px;margin-bottom:14px}
+.h-step>div{align-items:flex-end;padding-bottom:18px}
+.h-copy{width:100%}
+.home h2{font-size:26px}
+.h-copy>p{margin-top:8px;font-size:15px;line-height:1.45}
+.h-copy dl{margin-top:12px}.h-copy dl div{padding:7px 0}
+.h-copy dd{font-size:14px;line-height:1.4}.h-copy dd b{font-size:15px}
+.h-formula{margin-top:8px}
+.h-count{margin-top:8px}.h-count b{font-size:46px}
+.h-pick{margin-top:10px;padding-top:8px}.h-row{height:25px}
+}
+@media(max-height:560px) and (orientation:landscape){
+.h-hero{padding-bottom:16px}
+.h-hero h1{font-size:30px}
+.h-hero .h-wrap{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px 24px}
+.home .h-acts .btn{padding:0 12px}
+.h-hero p:not(.err){font-size:14px;margin-bottom:10px;line-height:1.4}
+.h-step>div{padding-top:56px}
+.h-copy{width:min(330px,44vw)}
+.home h2{font-size:21px}
+.h-copy>p{margin-top:6px;font-size:14px;line-height:1.4}
+.h-copy dl{margin-top:8px}.h-copy dl div{padding:4px 0;grid-template-columns:26px 1fr}
+.h-copy dt{font-size:22px}.h-copy dd{font-size:14px;line-height:1.3}.h-copy dd b{font-size:14px}
+.h-formula{font-size:21px;margin-top:6px}
+.h-count{margin-top:6px}.h-count b{font-size:38px}
+.h-pick{margin-top:6px;padding-top:6px}.h-pick input{height:26px}.h-row{height:22px}.h-sum{margin-top:2px;padding-top:4px}
+}

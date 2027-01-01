@@ -69,10 +69,10 @@ const points = (values: number[], w: number, h: number, pad = 2): [number, numbe
 const path = (p: [number, number][]) =>
   p.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 
-export const Line = ({ values, w, h, color, className, stretch, pad }: {
-  values: number[]; w: number; h: number; color: string; className?: string; stretch?: boolean; pad?: number;
+export const Line = ({ values, w, h, color, className, pad }: {
+  values: number[]; w: number; h: number; color: string; className?: string; pad?: number;
 }) => (
-  <svg className={className} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio={stretch ? "none" : undefined} aria-hidden="true">
+  <svg className={className} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
     {values.length > 1 && <path d={path(points(values, w, h, pad))} fill="none" stroke={`var(--${color})`}
       strokeWidth={h < 40 ? 1.5 : 2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
   </svg>

@@ -2,20 +2,15 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SHA256 from "crypto-js/sha256";
 import { register } from "../api";
-import { niceDate } from "../format";
 import { useSession } from "../session";
-import { Line } from "../ui";
-import chart from "../loginChart.json";
+import "@fontsource/stix-two-text/400-italic.css";
 
 const Frame = ({ children }: { children: React.ReactNode }) => (
   <main className="login fade">
     <section className="pitch">
-      <span className="logo" style={{ padding: 0 }}>p<b>=</b>mv</span>
+      <Link to="/" className="logo" style={{ padding: 0 }}>p<b>=</b>mv</Link>
       <h1>Own the strongest stocks in the Nifty 200.</h1>
-      <div>
-        <Line values={chart.values} w={600} h={210} color="accent" stretch pad={8} />
-        <p className="caption">Value of the top 15 bought on {niceDate(chart.from)}, up to {niceDate(chart.to)}. Charges and tax not included.</p>
-      </div>
+      <div className="formula" aria-hidden="true"><b>p</b> <i>=</i> mv</div>
     </section>
     <section className="form">{children}</section>
   </main>
