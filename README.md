@@ -126,5 +126,5 @@ Backtesting
   - investement amount
   - number of stocks
 * The report is sorted with max draw down parameter (lowest first)
-* Rebalances for given period,number of stocked picked, investment amount can be seen here [``Rebalances Reports``](https://github.com/P0W/stock-strategies/blob/main/backtest/temp)
+* Running `backtest.py` from the `backtest` folder saves the rebalances for each period, number of stocks and investment amount in `backtest/temp`. These files are not kept in the repo
 

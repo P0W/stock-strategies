@@ -138,3 +138,6 @@ front/build/
 
 ## Add node_modules
 frontend/node_modules/
+
+# Backtest results
+backtest/temp/
