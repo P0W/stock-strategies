@@ -2,6 +2,7 @@ version: '3'
 services:
   app:
     image: "ghcr.io/p0w/stock-strategies:${APP_VERSION:-latest}"  # Built by GitHub Actions, see deploy.sh
+    restart: unless-stopped
     ports:
       - "8000"  # Map container port 8000 to host, let the scaling generate new ones into the container
     environment:
@@ -20,6 +21,7 @@ services:
 
   nginx:
     image: nginx:stable
+    restart: unless-stopped
     # nginx reads the certificate only when it starts or reloads, so reload daily to pick up renewals
     command: ["/bin/sh", "-c", "while :; do sleep 24h; nginx -s reload; done & exec nginx -g 'daemon off;'"]
     volumes:
@@ -34,6 +36,7 @@ services:
 
   certbot:
     image: certbot/certbot
+    restart: unless-stopped
     volumes:
       - ./letsencrypt:/etc/letsencrypt  # Mount Let's Encrypt directory
       - ./var/www/certbot:/var/www/certbot

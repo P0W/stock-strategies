@@ -46,8 +46,10 @@ jobs:
       - name: Check that it runs
         run: |
           docker network create check
-          docker run -d --name redis --network check redis:alpine
+          # Redis starts last, as can happen when the VM restarts
           docker run -d --name app --network check -e REDIS_HOST=redis -p 8000:8000 "$IMAGE:test"
+          sleep 5
+          docker run -d --name redis --network check redis:alpine
           curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://localhost:8000/ | grep -q 'id="root"'
           script=$(curl -fsS http://localhost:8000/momentum | grep -o '/static/js/main[^"]*js')
           curl -fsS -o /dev/null "http://localhost:8000$script"
