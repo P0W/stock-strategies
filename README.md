@@ -1,136 +1,107 @@
-[![Build](https://github.com/P0W/stock-strategies/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/P0W/stock-strategies/actions/workflows/build.yml)
+<a href="https://stocks.eastus.cloudapp.azure.com"><img src="resources/banner.svg" alt="p = mv. Stocks in motion tend to stay in motion." width="100%"></a>
 
-# Nifty-200 Momentum  [p = mv] 
+<p align="center">
+  A momentum model that ranks the Nifty 200 every trading day.<br>
+  <a href="https://stocks.eastus.cloudapp.azure.com"><b>Open the website</b></a>. You can try it without an account.
+</p>
 
-Description
--------------
-This repository contains a automated momentum based system that helps users fetch stock data from a web source (tickertape.in), 
-calculate financial metrics, build and rebalance investment portfolios, and display portfolio information. 
+<p align="center">
+  <a href="https://github.com/P0W/stock-strategies/actions/workflows/build.yml"><img src="https://github.com/P0W/stock-strategies/actions/workflows/build.yml/badge.svg?branch=main" alt="Build"></a>
+  <a href="https://github.com/P0W/stock-strategies/releases/latest"><img src="https://img.shields.io/github/v/release/P0W/stock-strategies?color=17907f" alt="Latest release"></a>
+</p>
 
-It is designed to run as an Azure Function or on Azure VM, making it easy to automate daily/weekly/monthly portfolio updates.
+## How the score works
 
-<a href="https://stocks.eastus.cloudapp.azure.com" target="_blank">**`Live Hosted on Azure`**</a>
+**p = 0.4 v + 0.3 m + 0.3 T**
 
-Home
-----
-The public page. It explains the score in 3D, using real scores from one sample day without the stock names.
+| | Measures | Weight |
+|---|---|---|
+| **v**, velocity | Price change | 40% |
+| **m**, mass | Gap between the price and VWAP, the average price weighted by volume | 30% |
+| **T**, temperature | 14-period RSI, turned into points. The most points go to an RSI of 65, and fewer to overheated stocks | 30% |
 
-![Home page](resources/home.png)
+1. Each one is measured over a year, a month and a week, then blended 35%, 40% and 25%.
+2. Each blend is compared with the other stocks that day, so 0 is average and +2 is far above it.
+3. The weighted sum is the score. The 15 highest make the default list, in equal amounts.
 
-Momentum
---------
-![Momentum page](resources/momentum.png)
+In physics, momentum multiplies mass and velocity. This score adds its parts, so the name is an analogy. The code is in [`get_stocks.py`](backend/get_stocks.py).
 
-Fill in smallcase
------------------
-![Fill in smallcase page](resources/smallcase.png)
+![Home page, showing the top 15 stocks past a plane in 3D](resources/home.png)
 
-Stock Balls
------------
-![Stock Balls page](resources/stock-balls.png)
+## What you can do
 
-Broker calls
-------------
-![Broker calls page](resources/broker-calls.png)
+| Momentum | Fill in smallcase |
+|---|---|
+| See the ranked list, build a basket and rebalance it | Copy the share counts into smallcase |
+| ![Momentum page](resources/momentum.png) | ![Fill in smallcase page](resources/smallcase.png) |
+| **Stock Balls** | **Broker calls** |
+| Compare stocks on growth, profitability, valuation and red flags | Read what brokers are recommending |
+| ![Stock Balls page](resources/stock-balls.png) | ![Broker calls page](resources/broker-calls.png) |
 
-Usage
------
+## Backtest
 
-1. Setup box
-    
-    a. Ubuntu
-   
-        sudo apt-get update
-        sudo apt-get upgrade
-        sudo apt-get install docker docker-compose python3
-   
-    b. Windows
-   
-        ## Install docker, python3.9
+[`backtest/output.csv`](backtest/output.csv) compares rebalancing periods, numbers of stocks and investment amounts. It ranks stocks by returns alone, not by the full score above. A negative `total_capital_incurred` means profit.
 
-2. Create local.settings.json
-    ```
-    {
-        "Values": {
-            "AzureWebJobsStorage": "<AZURE_STORAGE_ACCOUNT_KEY>",
-            "NUM_STOCKS": "<NUM_OF_STOCKS>",
-            "INVESTMENT_AMOUNT": "<INVESTMENT_AMOUNT>"
-        }
-    }
-    ```
-    
-3. Generate cert and key.pem
-   
-    a. Ubuntu
-   
-        sudo openssl req -newkey rsa:2048 -nodes -keyout key.pem -x509 -days 365 -out cert.pem
-    b. Windows
-   
-        pip install cryptography
-        python backend/generate_keys.py
-4. Deploy the newest release (Ubuntu)
+## Run it yourself
 
-        ./deploy.sh
+<details>
+<summary><b>Work on the website</b></summary>
 
-Releases
---------
-GitHub Actions tests every change and builds the Docker image, including the website. Nothing is built on the VM.
+<br>
 
-To publish a release, tag the commit on `main`:
-
-    git tag v2.0.0
-    git push origin v2.0.0
-
-When the release appears on GitHub, run `./deploy.sh` on the VM. It downloads the image first, then restarts the app. If the site does not respond, it puts the previous version back.
-
-To run a chosen version, or go back to an older one, name it: `./deploy.sh v2.0.0`
-
-To work on the website: `cd frontend`, `yarn install`, `yarn start`.
-
-Key Features
--------------
-* Fetches stock data from a web source (tickertape.in).
-* Calculates financial metrics like RSI and VWAP for stock analysis for 1y, 1mo, 1w along with respective returns.
-* Builds and rebalances portfolios based on momentum score.
-* Stores portfolio results in an Azure Storage Account.
-
-Composite Score Calculation
-----------------------------
-The heart of the Momentum Picking Strategy lies in the calculation of a composite score for each stock. This score is derived from three crucial financial metrics, each assigned a predefined weight:
-
-* Returns: This metric assesses a stock's historical returns over different time frames, typically one year, one month, and one week. The returns are normalized to ensure comparability.
-* VWAP (Volume-Weighted Average Price): VWAP reflects the average price of a stock over a specific period, giving more weight to prices with higher trading volumes. Normalized VWAP values are considered.
-* RSI (Relative Strength Index): RSI is a momentum oscillator measuring the speed and change of price movements. Normalized RSI values are used.
-
-Weighting
----------
-Each of the three metrics (Returns, VWAP, and RSI) is assigned a weight that represents its importance in the composite score. These weights are customizable, allowing investors to adjust the strategy based on their preferences.
-
-Normalization
---------------
-To ensure that all metrics are on a consistent scale, they are normalized. This process scales the values so that they have similar ranges, making them directly comparable.
-
-Composite Score Calculation
-----------------------------
-The composite score for a stock is calculated as a weighted sum of the normalized values of the three metrics. The formula is as follows:
 ```
-Composite Score = (Weight_Returns * Sum(Normalized_Returns))
-               + (Weight_VWAP * Sum(Normalized_VWAP))
-               + (Weight_RSI * Sum(Normalized_RSI))
+cd frontend
+yarn install
+yarn start
 ```
 
-Interpretation
---------------
-Stocks with higher composite scores are considered to have stronger momentum. Investors can use this score to identify potential candidates for their portfolios, focusing on stocks with higher scores as they have exhibited stronger recent performance based on the selected metrics.
+Run `yarn test` before opening a pull request.
+</details>
 
-Backtesting
-------------
-* Used only returns values over last 1y, 1mo, 1w, 1d
-* Negative total_incurred amount represent inflow of money to trading account (profit)
-* Detailed csv report permuted over various parameters can be seen here [``Backtest Report``](https://github.com/P0W/stock-strategies/blob/main/backtest/output.csv)
-  - time frames for rebalances
-  - investement amount
-  - number of stocks
-* The report is sorted with max draw down parameter (lowest first)
-* Running `backtest.py` from the `backtest` folder saves the rebalances for each period, number of stocks and investment amount in `backtest/temp`. These files are not kept in the repo
+<details>
+<summary><b>Host your own copy</b></summary>
 
+<br>
+
+You need a Linux server with Docker, `docker-compose` and Python 3.9, a domain name, and an Azure Storage account.
+
+1. Fork this repository and replace these values with yours:
+
+   | Value | Files |
+   |---|---|
+   | Storage account `stockstrategies` | `backend/app.py` |
+   | Domain `stocks.eastus.cloudapp.azure.com` | `nginx.docker.conf`, `docker-compose.yml`, `frontend/public/index.html` |
+   | Certificate email | `docker-compose.yml` |
+   | Image `ghcr.io/p0w/stock-strategies` | `.github/workflows/build.yml`, `docker-compose.yml`, `deploy.sh` |
+
+2. Let the server read and write the storage account. On an Azure VM, give its managed identity the *Storage Blob Data Contributor* role.
+3. Put a first HTTPS certificate for your domain in `letsencrypt/`. It renews by itself after that.
+4. Publish a release as described below, then run `./deploy.sh` on the server.
+5. Install `backend/requirements.txt` on the server and run `python3.9 backend/app.py generate` once a day to build the list.
+</details>
+
+<details>
+<summary><b>Publish and deploy a release</b></summary>
+
+<br>
+
+GitHub Actions tests every change. Tagging a commit on `main` also publishes the Docker image:
+
+```
+git tag v2.2.0
+git push origin v2.2.0
+```
+
+When the release appears on GitHub, run this on the server:
+
+```
+./deploy.sh            # newest release
+./deploy.sh v2.1.2     # a chosen release, or to go back
+```
+
+If the site does not respond, the script puts the previous version back.
+</details>
+
+---
+
+For learning only, not investment advice. Momentum can reverse quickly.
