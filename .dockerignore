@@ -1,0 +1,10 @@
+# Only these folders are needed, so keys and settings can never end up in the image
+*
+!backend
+!frontend
+frontend/node_modules
+frontend/build
+**/*.pem
+**/*.json.bak
+**/local.settings.json
+**/__pycache__

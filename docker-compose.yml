@@ -1,9 +1,7 @@
 version: '3'
 services:
   app:
-    build:
-      context: ./  # Use the current directory as the build context
-      dockerfile: Dockerfile
+    image: "ghcr.io/p0w/stock-strategies:${APP_VERSION:-latest}"  # Built by GitHub Actions, see deploy.sh
     ports:
       - "8000"  # Map container port 8000 to host, let the scaling generate new ones into the container
     environment:

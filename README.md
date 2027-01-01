@@ -1,4 +1,4 @@
-[![Build](https://github.com/P0W/stock-strategies/actions/workflows/node.js.yml/badge.svg?branch=main)](https://github.com/P0W/stock-strategies/actions/workflows/node.js.yml)
+[![Build](https://github.com/P0W/stock-strategies/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/P0W/stock-strategies/actions/workflows/build.yml)
 
 # Nifty-200 Momentum  [p = mv] 
 
@@ -11,23 +11,21 @@ It is designed to run as an Azure Function or on Azure VM, making it easy to aut
 
 <a href="http://stocks.eastus.cloudapp.azure.com" target="_blank">**`Live Hosted on Azure`**</a>
 
-Sample Momentum Analyzer View
------------------------------
+Momentum
+--------
+![Momentum page](resources/momentum.png)
 
-![**Sample Momentum Analyzer View**](resources/stock-strategies.png)
+Fill in smallcase
+-----------------
+![Fill in smallcase page](resources/smallcase.png)
 
-Sample Rebalance updates
-------------------------
+Stock Balls
+-----------
+![Stock Balls page](resources/stock-balls.png)
 
-![**Sample Rebalance updates**](resources/stock-strategies_2.png)
-
-Stock Score Card (Stock Balls View)
------------------------------------
-![**Sample Stock Balls**](resources/StockBalls.png)
-
-Stock Score Card (Stock Recommendations View)
-----------------------------------------------
-![**Sample Recommendation**](resources/Stock-Recomm.png)
+Broker calls
+------------
+![Broker calls page](resources/broker-calls.png)
 
 Usage
 -----
@@ -64,19 +62,24 @@ Usage
    
         pip install cryptography
         python backend/generate_keys.py
-5. Deploy
-   
-    a. Ubuntu
+4. Deploy the newest release (Ubuntu)
 
-        sudo docker-compose up -d --scale app=1
-   b. Windows
+        ./deploy.sh
 
-        docker-compose up -d --scale app=1 
+Releases
+--------
+GitHub Actions tests every change and builds the Docker image, including the website. Nothing is built on the VM.
 
-6. For continous deployment on ubuntu use:
+To publish a release, tag the commit on `main`:
 
-   ```./deploy.sh```
+    git tag v2.0.0
+    git push origin v2.0.0
 
+When the release appears on GitHub, run `./deploy.sh` on the VM. It downloads the image first, then restarts the app. If the site does not respond, it puts the previous version back.
+
+To run a chosen version, or go back to an older one, name it: `./deploy.sh v2.0.0`
+
+To work on the website: `cd frontend`, `yarn install`, `yarn start`.
 
 Key Features
 -------------
