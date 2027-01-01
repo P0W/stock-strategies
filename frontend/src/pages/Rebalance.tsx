@@ -52,6 +52,7 @@ export const RebalancePage = () => {
         <div><h1>Rebalance</h1><p>Uses the Stock Balls score{date && ` from ${niceDate(date)}`}, not your momentum score</p></div>
         {file && <button className="btn" onClick={() => setFile(null)}>Use a different file</button>}
       </div>
+      <Note>This page picks the top stocks by the Stock Balls score. That score is our own summary of Tickertape's colours, not a signal to buy. Stocks with the same score share a rank; if they tie for the last place, the one listed first is picked.</Note>
       {error ? <Failed error={error} retry={retry} /> : !cards ? <Loading what="the scorecard" /> : !plan ? (
         <div className={`drop ${over ? "over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); read(e.dataTransfer.files[0]); }}>

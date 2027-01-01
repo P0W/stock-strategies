@@ -1,6 +1,6 @@
 import type { RankedStock, Ranking, Scorecard } from "./api";
 import { analyse, build, findSplits, readDrop } from "./portfolio";
-import { parseSmallcaseCsv, planFromScorecard } from "./scorecard";
+import { parseSmallcaseCsv, planFromScorecard, tiedRanks } from "./scorecard";
 
 const ranking = (date: string, prices: Record<string, number>, week = 0): Ranking => {
   const list = Object.entries(prices).map(([sym, price], i): RankedStock => ({
@@ -80,4 +80,12 @@ test("scorecard plan sells red flags and leaves unscored stocks alone", () => {
   expect(plan.rows.map((r) => [r.sym, r.kind, r.target, r.change])).toEqual([
     ["F", "sell", 0, -40], ["N", "buy", 0, 0], ["A", "keep", 5, -10], ["Z", "buy", 500, 500], ["GONE", "review", 10, 0],
   ]);
+});
+
+test("equal scores share a rank but the plan still buys exactly the chosen number", () => {
+  const card = (symbol: string, composite_score: number): Scorecard => ({ symbol, stock: symbol, composite_score, price: 10, link: "", score_card: {} });
+  const cards = [card("A", 0.3), card("B", 0.1 + 0.2 - 0.045), card("C", 0.255), card("D", 0.255), card("E", 0.1)];
+  expect(tiedRanks(cards)).toEqual([1, 2, 2, 2, 5]);
+  const plan = planFromScorecard([{ sym: "D", name: "D", shares: 30, price: 10 }], cards, 3);
+  expect(plan.rows.map((r) => [r.sym, r.kind, r.pos])).toEqual([["A", "buy", 1], ["B", "buy", 2], ["C", "buy", 2], ["D", "sell", 2]]);
 });

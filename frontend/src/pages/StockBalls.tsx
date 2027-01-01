@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { inr, niceDate } from "../format";
-import { CHECKS } from "../scorecard";
+import { CHECKS, tiedRanks } from "../scorecard";
 import { useScorecard } from "../useScorecard";
-import { Balls, Failed, Icon, Loading, Stock } from "../ui";
+import { Balls, Failed, Icon, Loading, Note, Stock } from "../ui";
 
 const COLOUR: Record<string, number> = { green: 2, yellow: 1, red: 0 };
 
@@ -14,7 +14,8 @@ export const StockBallsPage = () => {
   const [reverse, setReverse] = useState(false);
 
   const rows = useMemo(() => {
-    const ranked = (cards ?? []).map((c, i) => ({ ...c, pos: i + 1 }));
+    const ranks = tiedRanks(cards ?? []);
+    const ranked = (cards ?? []).map((c, i) => ({ ...c, pos: ranks[i] }));
     if (sort === "name") ranked.sort((a, b) => a.symbol.localeCompare(b.symbol));
     else if (sort !== "score") {
       const colour = (c: (typeof ranked)[0]) => COLOUR[c.score_card?.[sort]] ?? -1;
@@ -31,7 +32,8 @@ export const StockBallsPage = () => {
         <div><h1>Stock Balls</h1><p>Company quality score{date && `, ${niceDate(date)}`}. Separate from your momentum score.</p></div>
         <Link className="btn" to="/csv-rebalance"><Icon name="swap" />Rebalance with this list</Link>
       </div>
-      {error ? <Failed error={error} retry={retry} /> : !cards ? <Loading what="the scorecard" /> : (
+      {error ? <Failed error={error} retry={retry} /> : !cards ? <Loading what="the scorecard" /> : <>
+        <Note>This score is our own summary of Tickertape's colours. Use it as a quick health check, not as a signal to buy. Stocks with the same score share a rank.</Note>
         <section className="panel">
           <div className="bar">
             <input className="search" type="search" placeholder="Search stocks" aria-label="Search stocks" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -56,7 +58,7 @@ export const StockBallsPage = () => {
             </tbody>
           </table></div>
         </section>
-      )}
+      </>}
     </>
   );
 };

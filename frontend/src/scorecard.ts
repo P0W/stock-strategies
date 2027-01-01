@@ -84,6 +84,14 @@ export const parseSmallcaseCsv = (text: string) => {
   return { holdings: Array.from(bySym.values()), notes };
 };
 
+/** Position of each stock in a list sorted by score. Stocks showing the same score share one: 1, 2, 2, 4. */
+export const tiedRanks = (sorted: Scorecard[]) => {
+  const shown = (c: Scorecard) => Math.round(c.composite_score * 1000);
+  const ranks: number[] = [];
+  sorted.forEach((c, i) => ranks.push(i && shown(c) === shown(sorted[i - 1]) ? ranks[i - 1] : i + 1));
+  return ranks;
+};
+
 export type PlanKind = "sell" | "buy" | "keep" | "review";
 
 export interface PlanRow {
@@ -99,10 +107,14 @@ export interface PlanRow {
   redFlag: boolean;
 }
 
-/** Equal weight across the top `size` scorecard stocks; a held stock with a red flag is sold. */
+/**
+ * Equal weight across the top `size` scorecard stocks; a held stock with a red flag is sold.
+ * `pos` is the shared rank to show. `slot` is the place in the list, so a tie at the cut-off still gives `size` stocks.
+ */
 export const planFromScorecard = (holdings: CsvHolding[], cards: Scorecard[], size: number) => {
   const ranked = [...cards].sort((a, b) => b.composite_score - a.composite_score);
-  const place = new Map(ranked.map((c, i) => [c.symbol.toUpperCase(), { pos: i + 1, card: c }]));
+  const ranks = tiedRanks(ranked);
+  const place = new Map(ranked.map((c, i) => [c.symbol.toUpperCase(), { slot: i + 1, pos: ranks[i], card: c }]));
   const total = holdings.reduce((s, h) => s + h.shares * h.price, 0);
   const sharesAt = (price: number) => (price > 0 ? Math.max(1, Math.round(total / size / price)) : 0);
 
@@ -111,21 +123,22 @@ export const planFromScorecard = (holdings: CsvHolding[], cards: Scorecard[], si
     const base = { sym: h.sym, name: h.name, held: h.shares, pos: hit?.pos ?? null, card: hit?.card ?? null };
     if (!hit) return { ...base, kind: "review", target: h.shares, change: 0, amount: 0, redFlag: false };
     const redFlag = hit.card.score_card?.["Red flags"] === "red";
-    const sell = hit.pos > size || redFlag;
+    const sell = hit.slot > size || redFlag;
     const target = sell ? 0 : h.price ? sharesAt(h.price) : h.shares;
     const change = target - h.shares;
     return { ...base, name: hit.card.stock || h.name, kind: sell ? "sell" : "keep", target, change, amount: change * h.price, redFlag };
   });
   const owned = new Set(holdings.map((h) => h.sym));
-  place.forEach(({ pos, card }, sym) => {
-    if (pos > size || owned.has(sym)) return;
+  place.forEach(({ slot, pos, card }, sym) => {
+    if (slot > size || owned.has(sym)) return;
     const target = sharesAt(card.price ?? 0);
     rows.push({
       sym, name: card.stock, kind: "buy", pos, card, held: 0, target, change: target,
       amount: target * (card.price ?? 0), redFlag: card.score_card?.["Red flags"] === "red",
     });
   });
-  rows.sort((a, b) => (a.pos ?? 9999) - (b.pos ?? 9999));
+  const slotOf = (r: PlanRow) => place.get(r.sym)?.slot ?? 9999;
+  rows.sort((a, b) => slotOf(a) - slotOf(b));
   return {
     rows,
     total,
