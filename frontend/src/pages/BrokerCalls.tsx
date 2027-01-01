@@ -1,9 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BrokerCall, getCalls, getScorecard } from "../api";
+import { callColor, findConsensus, plain, tally } from "../consensus";
 import { inr, latestDate, niceDate, pct, tone } from "../format";
 import { Failed, Loading } from "../ui";
 
 const DAYS = 15;
+const TOP = 8;
 const SORTS: Record<string, [label: string, compare: (a: BrokerCall, b: BrokerCall) => number]> = {
   date: ["Newest first", () => 0],
   stock: ["Stock name", (a, b) => a.stock.localeCompare(b.stock)],
@@ -12,13 +14,6 @@ const SORTS: Record<string, [label: string, compare: (a: BrokerCall, b: BrokerCa
   target: ["Highest target", (a, b) => b.target_price - a.target_price],
 };
 
-const tally = (items: string[]) => {
-  const counts = new Map<string, number>();
-  items.forEach((i) => counts.set(i, (counts.get(i) ?? 0) + 1));
-  return Array.from(counts).sort((a, b) => b[1] - a[1]);
-};
-const plain = (name: string) => name.toLowerCase().replace(/\b(ltd|limited|the)\b|[^a-z0-9]/g, "");
-const callColor = (text: string) => (/buy|accumulate|add|outperform|overweight/i.test(text) ? "up" : /sell|reduce|under/i.test(text) ? "down" : "mid");
 const shortDate = (text: string) => {
   const d = new Date(text);
   return isNaN(+d) ? text : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -34,12 +29,15 @@ export const BrokerCallsPage = () => {
   const [search, setSearch] = useState("");
   const [day, setDay] = useState("");
   const [sort, setSort] = useState("date");
+  const [all, setAll] = useState(false);
+  const list = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let live = true;
     setCalls(null);
     setError("");
     setDay("");
+    setAll(false);
     getCalls(DAYS, end).then((c) => live && setCalls(c), (e) => live && setError(e.message));
     // Calls only carry company names, so a price is shown only when the name matches exactly.
     getScorecard().then(({ data }) => live && setPrices(new Map(data.map((c) => [plain(c.stock), c.price ?? 0]))), () => {});
@@ -49,13 +47,20 @@ export const BrokerCallsPage = () => {
   const days = useMemo(() => Array.from(new Set((calls ?? []).map((c) => c.published_date))), [calls]);
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const name = plain(q);
     return (calls ?? [])
-      .filter((c) => (!day || c.published_date === day) && `${c.stock} ${c.broker}`.toLowerCase().includes(q))
+      .filter((c) => (!day || c.published_date === day) && (`${c.stock} ${c.broker}`.toLowerCase().includes(q) || (!!name && plain(c.stock).includes(name))))
       .sort(SORTS[sort][1]);
   }, [calls, search, day, sort]);
   const stocks = useMemo(() => tally((calls ?? []).map((c) => c.stock)), [calls]);
   const perStock = new Map(stocks);
-  const popular = stocks.filter(([, n]) => n >= 3);
+  const consensus = useMemo(() => findConsensus(calls ?? []), [calls]);
+  const brokersFor = new Map(consensus.map((c) => [plain(c.stock), c.brokers.length]));
+  const showCalls = (stock: string) => {
+    setSearch(stock);
+    setDay("");
+    list.current?.scrollIntoView({ block: "start" });
+  };
   const topBroker = tally((calls ?? []).map((c) => c.broker))[0];
 
   return (
@@ -72,12 +77,19 @@ export const BrokerCallsPage = () => {
           <div><span className="mute">Buy calls</span><b>{calls.filter((c) => callColor(c.recommendation) === "up").length}</b></div>
           <div><span className="mute">Most active broker</span><b>{topBroker[0]}</b></div>
         </section>
-        {!!popular.length && <section className="panel" style={{ marginBottom: 18 }}>
-          <div className="ph"><h2>Three or more calls</h2><div className="ticks" style={{ flexWrap: "wrap" }}>
-            {popular.slice(0, 8).map(([stock, n]) => <button key={stock} className="copy" onClick={() => { setSearch(stock); setDay(""); }}>{stock} <span className="mute">{n}</span></button>)}
-          </div></div>
-        </section>}
-        <section className="panel">
+        <section className="panel" style={{ marginBottom: 18 }}>
+          <div className="ph"><h2>Broker consensus</h2><span className="small mute">Stocks covered by 2 or more brokers in these {DAYS} days</span></div>
+          {(all ? consensus : consensus.slice(0, TOP)).map((c) => <div className="call" key={c.stock}>
+            <div><button className="sym" onClick={() => showCalls(c.stock)}>{c.stock}</button><span className="co">{c.brokers.join(", ")}</span></div>
+            <div className="b mute">{c.calls}</div>
+            <div className={`tag ${c.color}`}>{c.verdict}</div>
+            <div className="r t">{c.average === null ? "Not given" : `${inr(c.average)} avg`}{c.high > c.low && <div className="small mute">{inr(c.low)} to {inr(c.high)}</div>}</div>
+            <div className={`d small r ${c.strong ? "strong" : "mute"}`}>{c.brokers.length} brokers{c.strong && ", strong"}</div>
+          </div>)}
+          {!consensus.length && <div className="call"><div className="mute">No stock was covered by more than one broker.</div></div>}
+          {consensus.length > TOP && <div className="foot"><button className="btn" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${consensus.length}`}</button></div>}
+        </section>
+        <section className="panel" ref={list}>
           <div className="bar noline">
             <input className="search" type="search" placeholder="Search stock or broker" aria-label="Search stock or broker" value={search} onChange={(e) => setSearch(e.target.value)} />
             <label className="field"><select aria-label="Date" value={day} onChange={(e) => setDay(e.target.value)}>
@@ -89,8 +101,9 @@ export const BrokerCallsPage = () => {
             const price = recent ? prices.get(plain(c.stock)) : undefined;
             const upside = price ? (c.target_price / price - 1) * 100 : null;
             const n = perStock.get(c.stock)!;
+            const brokers = brokersFor.get(plain(c.stock));
             return <div className="call" key={[c.stock, c.broker, c.target_price, c.published_date].join()}>
-              <div><a className="sym" href={c.url} target="_blank" rel="noreferrer">{c.stock}</a>{n > 1 && <span className="co">{n} calls</span>}</div>
+              <div><a className="sym" href={c.url} target="_blank" rel="noreferrer">{c.stock}</a>{brokers ? <span className="co">{brokers} brokers</span> : n > 1 && <span className="co">{n} calls</span>}</div>
               <div className="b mute">{c.broker}</div>
               <div className={`tag ${callColor(c.recommendation)}`}>{c.recommendation}</div>
               <div className="r t">{inr(c.target_price)}{upside !== null && <div className={`small ${tone(upside)}`}>{pct(upside)} to target</div>}</div>

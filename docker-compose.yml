@@ -15,9 +15,8 @@ services:
     restart: always
     volumes:
       - ./redis_data:/data
+    # No ports: Redis has no password, so only the other containers may reach it
     command: redis-server --save 15 1 --loglevel warning
-    ports:
-      - "6001:6379"
 
   nginx:
     image: nginx

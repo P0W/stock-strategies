@@ -9,16 +9,36 @@ IMAGE="ghcr.io/p0w/stock-strategies"
 
 compose() { sudo APP_VERSION="$VERSION" docker-compose "$@"; }
 
+redis_ready() {
+    for _ in $(seq 30); do
+        if [ "$(compose exec -T redis redis-cli ping < /dev/null | tr -d '\r')" = PONG ]; then return 0; fi
+        sleep 1
+    done
+    echo "Redis did not start." >&2
+    return 1
+}
+
 start() {
-    compose rm -sf app
-    compose up -d --scale app=2
+    compose rm -sf app || return 1
+    # The app connects to Redis only once, when it starts
+    compose up -d redis || return 1
+    redis_ready || return 1
+    compose up -d --scale app=2 || return 1
     # nginx looks up the app's address only when it starts
     compose restart nginx
 }
 
+# The app can refuse a wrong login only after asking Redis. Tried 4 times to cover both app containers.
+login_works() {
+    for _ in 1 2 3 4; do
+        curl -sk -m 5 -H 'Content-Type: application/json' -d '{"username":"deploy-check","hashedPassword":"none"}' \
+            https://localhost/login | grep -q 'Invalid username or password' || return 1
+    done
+}
+
 healthy() {
     for _ in $(seq 30); do
-        if curl -fsk -m 5 -o /dev/null https://localhost/; then return 0; fi
+        if curl -fsk -m 5 -o /dev/null https://localhost/ && login_works; then return 0; fi
         sleep 2
     done
     return 1
@@ -34,6 +54,12 @@ compose pull app
 RUNNING="$(compose ps -q app | head -n 1)"
 if [ -n "$RUNNING" ]; then
     sudo docker tag "$(sudo docker inspect --format '{{.Image}}' "$RUNNING")" "$IMAGE:previous"
+fi
+
+# Accounts live only in Redis, so keep a copy before anything restarts
+if [ -n "$(compose ps -q redis)" ]; then
+    compose exec -T redis redis-cli save < /dev/null
+    sudo cp -p redis_data/dump.rdb redis_data/before-deploy.rdb
 fi
 
 if start && healthy; then
