@@ -19,7 +19,9 @@ services:
     command: redis-server --save 15 1 --loglevel warning
 
   nginx:
-    image: nginx
+    image: nginx:stable
+    # nginx reads the certificate only when it starts or reloads, so reload daily to pick up renewals
+    command: ["/bin/sh", "-c", "while :; do sleep 24h; nginx -s reload; done & exec nginx -g 'daemon off;'"]
     volumes:
       - ./nginx.docker.conf:/etc/nginx/nginx.conf:ro
       - ./letsencrypt:/etc/letsencrypt:ro  # Mount Let's Encrypt directory as read-only
