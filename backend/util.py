@@ -2,10 +2,13 @@
 This module provides a decorator for caching function results.
 """
 
+import datetime
 import functools
 import logging
+import re
 import redis
 import os
+import time
 import json
 
 logging = logging.getLogger(__name__)
@@ -23,12 +26,22 @@ except redis.exceptions.ConnectionError:
     redis_client = None
 
 
+SHORT_CACHE = 5 * 60
+LONG_CACHE = 30 * 24 * 60 * 60
+
+
+def cache_seconds(key: str, result) -> int:
+    """Lists saved on earlier days never change, so they can be kept much longer."""
+    found = re.search(r"\d{4}-\d{2}-\d{2}", key)
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    return LONG_CACHE if result and found and found.group() < today else SHORT_CACHE
+
+
 def cache_results(func):
     cache = {}
 
     @functools.wraps(func)
     def wrapper(*args):
-        global redis_client
         ## strip off object address
         try:
             key = f"{func.__name__}:{str(args[1:])}"
@@ -42,31 +55,29 @@ def cache_results(func):
                     logging.info("redis cache hit for %s", key)
                     return result
                 else:
-                    logging.warn("redis cache miss for %s | %s", key, result_str)
-            except redis.exceptions.ConnectionError:
-                redis_client = None
+                    logging.info("redis cache miss for %s", key)
+            except redis.exceptions.RedisError as e:
+                logging.error("redis read failed for %s: %s", key, e)
             except json.decoder.JSONDecodeError as e:
-                logging.error("JSONDecodeError error %s | %s", key, result_str)
-                logging.error(e)
-                redis_client = None
+                logging.error("JSONDecodeError error %s: %s", key, e)
 
         if redis_client is None:
-            if args in cache:
+            result, expires = cache.get(args, (None, 0))
+            if time.time() < expires:
                 logging.info("in-memory cache hit for %s", key)
-                return cache[args]
+                return result
             logging.info("in-memory cache miss for %s", key)
             result = func(*args)
-            cache[args] = result
+            cache[args] = (result, time.time() + cache_seconds(key, result))
             return result
 
-        logging.info("redis cache miss for %s", key)
         result = func(*args)
         try:
-            result_str = json.dumps(result)  # Convert to string
-            redis_client.set(key, result_str, ex=300)  # Cache for 5 min
-            logging.warn("redis cached %s for 1 hour", key)
-        except redis.exceptions.ConnectionError:
-            redis_client = None
+            seconds = cache_seconds(key, result)
+            redis_client.set(key, json.dumps(result), ex=seconds)
+            logging.info("redis cached %s for %s seconds", key, seconds)
+        except redis.exceptions.RedisError as e:
+            logging.error("redis write failed for %s: %s", key, e)
         return result
 
     return wrapper

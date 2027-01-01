@@ -25,7 +25,8 @@ app.secret_key = os.urandom(24)
 app.config["SESSION_TYPE"] = "redis"
 app.config["SESSION_REDIS"] = redis_client
 app.config["SESSION_PERMANENT"] = False
-app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(minutes=30)
+## The website logs out after 60 idle minutes and refreshes the session at most every 10
+app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(minutes=75)
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO

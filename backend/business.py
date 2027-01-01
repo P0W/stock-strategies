@@ -1,4 +1,5 @@
 import datetime
+import functools
 import json
 import logging
 from typing import Dict, List
@@ -11,6 +12,12 @@ from BlobService import BlobService
 logging = logging.getLogger(__name__)
 
 
+@functools.lru_cache(maxsize=None)
+def get_blob_service(account_name: str, container_name: str = "momentum-strategy"):
+    """Signing in to Azure takes longer than reading a list, so each client is reused."""
+    return BlobService(account_name, container_name)
+
+
 def round_off(value: float) -> float:
     return round(value, 2)
 
@@ -19,7 +26,7 @@ def build_todays_portfolio(
     azure_blob_account_name: str, NUM_STOCKS: int = None, INVESTMENT_AMOUNT: int = None
 ):
     # Initialize the BlobServiceClient
-    blob_service = BlobService(azure_blob_account_name)
+    blob_service = get_blob_service(azure_blob_account_name)
 
     # Define the name of the blob
     blob_name = strategy.get_file_name("all_symbols/nifty200-symbols")
@@ -74,7 +81,7 @@ def build_todays_portfolio(
 
 
 def get_portfolio(azure_blob_account_name: str, request_date: str = None) -> str:
-    blob_service = BlobService(azure_blob_account_name)
+    blob_service = get_blob_service(azure_blob_account_name)
     if request_date:
         portfolio_blob_name = f"portfolio-on-{request_date}.json"
     else:
@@ -87,7 +94,7 @@ def get_portfolio(azure_blob_account_name: str, request_date: str = None) -> str
 
 
 def get_nifty200(azure_blob_account_name: str, request_date: str = None) -> Dict:
-    blob_service = BlobService(azure_blob_account_name)
+    blob_service = get_blob_service(azure_blob_account_name)
     if request_date:
         blob_name = f"all_symbols/nifty200-symbols-{request_date}.json"
     else:
@@ -100,7 +107,7 @@ def get_nifty200(azure_blob_account_name: str, request_date: str = None) -> Dict
 
 
 def get_rebalance(azure_blob_account_name: str, from_date: str, to_date: str) -> Dict:
-    blob_service = BlobService(azure_blob_account_name)
+    blob_service = get_blob_service(azure_blob_account_name)
     blob_name = f"all_symbols/nifty200-symbols-{to_date}.json"
     from_blob_name = f"portfolio-on-{from_date}.json"
     to_blob_name = f"portfolio-on-{to_date}.json"
@@ -120,7 +127,7 @@ def view_portfolio(
     portfolio, portfolio_blob_name = get_portfolio(
         azure_blob_account_name, request_date
     )
-    blob_service = BlobService(azure_blob_account_name)
+    blob_service = get_blob_service(azure_blob_account_name)
     if portfolio:
         # Generate an HTML table
         table_html = """
@@ -570,7 +577,7 @@ def get_portfolio_with_params(
     num_stocks: int = 15,
     investment: int = 500000,
 ) -> List:
-    blob_service = BlobService(azure_blob_account_name)
+    blob_service = get_blob_service(azure_blob_account_name)
     nifty200_symbols = blob_service.get_blob_data_if_exists(
         f"all_symbols/nifty200-symbols-{request_date}.json"
     )
@@ -594,7 +601,7 @@ def get_rebalance_with_params(
     num_stocks: int = 15,
     investment: int = 500000,
 ) -> Dict:
-    blob_service = BlobService(azure_blob_account_name)
+    blob_service = get_blob_service(azure_blob_account_name)
 
     nifty200_symbols_from_date = blob_service.get_blob_data_if_exists(
         f"all_symbols/nifty200-symbols-{from_date}.json"
@@ -619,7 +626,7 @@ def get_rebalance_with_params(
 
 def build_score_card(azure_blob_account_name: str) -> Dict:
     container_name = "nifty-scorecards"
-    blob_service = BlobService(azure_blob_account_name, container_name)
+    blob_service = get_blob_service(azure_blob_account_name, container_name)
     blob_name = strategy.get_file_name("nifty200-scorecard")
     score_card = blob_service.get_blob_data_if_exists(blob_name)
     if score_card is None:
@@ -630,7 +637,7 @@ def build_score_card(azure_blob_account_name: str) -> Dict:
 
 def build_stock_news(azure_blob_account_name: str) -> Dict:
     container_name = "stock-news"
-    blob_service = BlobService(azure_blob_account_name, container_name)
+    blob_service = get_blob_service(azure_blob_account_name, container_name)
     blob_name = strategy.get_file_name("stock-news")
     stock_news = blob_service.get_blob_data_if_exists(blob_name)
     if stock_news is None:
@@ -642,7 +649,7 @@ def build_stock_news(azure_blob_account_name: str) -> Dict:
 
 def get_score_card(azure_blob_account_name: str, request_date: str = None) -> Dict:
     container_name = "nifty-scorecards"
-    blob_service = BlobService(azure_blob_account_name, container_name)
+    blob_service = get_blob_service(azure_blob_account_name, container_name)
     if request_date:
         blob_name = f"nifty200-scorecard-{request_date}.json"
     else:
@@ -655,7 +662,7 @@ def get_score_card(azure_blob_account_name: str, request_date: str = None) -> Di
 
 def get_stock_news(azure_blob_account_name: str, request_date: str = None) -> Dict:
     container_name = "stock-news"
-    blob_service = BlobService(azure_blob_account_name, container_name)
+    blob_service = get_blob_service(azure_blob_account_name, container_name)
     if request_date:
         blob_name = f"stock-news-{request_date}.json"
     else:

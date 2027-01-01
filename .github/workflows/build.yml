@@ -1,0 +1,78 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/p0w/stock-strategies
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn tsc --noEmit
+      - run: yarn test --watchAll=false
+      - run: bash -n ../deploy.sh
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t "$IMAGE:test" .
+
+      - name: Check that it runs
+        run: |
+          docker network create check
+          docker run -d --name redis --network check redis:alpine
+          docker run -d --name app --network check -e REDIS_HOST=redis -p 8000:8000 "$IMAGE:test"
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://localhost:8000/ | grep -q 'id="root"'
+          script=$(curl -fsS http://localhost:8000/momentum | grep -o '/static/js/main[^"]*js')
+          curl -fsS -o /dev/null "http://localhost:8000$script"
+          user='{"username":"check","fullName":"Check","hashedPassword":"check"}'
+          curl -fsS -H 'Content-Type: application/json' -d "$user" http://localhost:8000/register
+          curl -fsS -H 'Content-Type: application/json' -d "$user" -c cookies http://localhost:8000/login
+          curl -fsS -b cookies http://localhost:8000/profile
+
+      - name: App log
+        if: failure()
+        run: docker logs app
+
+      - name: Publish the image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "$GITHUB_REF_NAME" latest; do
+            docker tag "$IMAGE:test" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+
+      - name: Create the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          --notes "Deploy on the VM with \`./deploy.sh $GITHUB_REF_NAME\`. Image: \`$IMAGE:$GITHUB_REF_NAME\`"

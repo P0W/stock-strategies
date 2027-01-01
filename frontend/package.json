@@ -4,22 +4,12 @@
   "private": true,
   "proxy": "https://stocks.eastus.cloudapp.azure.com",
   "dependencies": {
-    "@emotion/react": "^11.11.1",
-    "@emotion/styled": "^11.11.0",
-    "@mui/icons-material": "^5.14.18",
-    "@mui/material": "^5.14.18",
-    "@mui/styled-engine-sc": "^6.0.0-alpha.6",
-    "@types/crypto-js": "^4.2.1",
-    "@types/react": "^18.2.37",
-    "@types/react-datepicker": "^4.19.2",
-    "@types/react-dom": "^18.2.15",
+    "@fontsource-variable/inter": "^5.0.0",
     "crypto-js": "^4.2.0",
     "react": "^18.2.0",
-    "react-datepicker": "^4.21.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.18.0",
     "react-scripts": "^5.0.1",
-    "styled-components": "^6.1.1",
     "typescript": "^5.2.2"
   },
   "scripts": {
@@ -38,6 +28,18 @@
       "last 1 chrome version",
       "last 1 firefox version",
       "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "@types/crypto-js": "^4.2.1",
+    "@types/jest": "^27.5.2",
+    "@types/react": "^18.2.37",
+    "@types/react-dom": "^18.2.15"
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app",
+      "react-app/jest"
     ]
   }
 }

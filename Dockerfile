@@ -1,29 +1,18 @@
-## Stage 1: Build the frontend - Uncomment for Higher CPU VMs
-## FROM node:21-slim AS frontEndBuild
-## WORKDIR /app
-#COPY frontend/package*.json .
-## RUN yarn ci
-## RUN mkdir node_modules
-## COPY frontend/ /app
-## RUN yarn install
-## RUN yarn run build
-
-## Stage 2: Build the backend
-FROM python:3.9-slim
+# Build the website
+FROM node:20-slim AS website
 WORKDIR /app
-# Copy all .py files
-COPY backend/*.py /app/backend/
-# Copy requirements.txt
+COPY frontend/package.json frontend/yarn.lock ./
+RUN yarn install --frozen-lockfile
+COPY frontend/ ./
+RUN CI=true yarn build
+
+# Backend, which also serves the website
+FROM python:3.9-slim
+LABEL org.opencontainers.image.source="https://github.com/P0W/stock-strategies"
+WORKDIR /app
 COPY backend/requirements.txt /app/backend/
-
-# Install any needed packages specified in requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
-
-## copy from frontend/build to /app/frontend/build
-COPY frontend/build /app/frontend/build
-## COPY --from=frontEndBuild /app/build /app/frontend/build -- Uncomment for Higher CPU VMs
-# Make port 8000 available to the world outside this container
+COPY backend/*.py /app/backend/
+COPY --from=website /app/build /app/frontend/build
 EXPOSE 8000
-
-# Run app.py when the container launches
 CMD ["python", "backend/app.py"]
